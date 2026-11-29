@@ -1,0 +1,15 @@
+{
+  "version": "2026-11-30",
+  "modes": [
+    "couple",
+    "parent",
+    "work",
+    "service",
+    "harassment",
+    "fraud"
+  ],
+  "files": {
+    "couple": "couple.json",
+    "work": "workplace.json"
+  }
+}
