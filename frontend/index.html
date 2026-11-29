@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>肩の上のインコ / Shoulder Parakeet</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>肩の上のインコ</h1>
+  <p class="sub">Shoulder Parakeet - 聞いて、ほぐして、話す</p>
+  <div class="mode-label" id="modeLabel">モード: 夫婦</div>
+</header>
+<main>
+  <nav class="modes" id="modeNav">
+    <button data-mode="couple" class="active">夫婦</button>
+    <button data-mode="parent">親子げんか</button>
+    <button data-mode="work">職場</button>
+    <button data-mode="service">接客</button>
+    <button data-mode="harassment">カスハラ</button>
+    <button data-mode="fraud">怪しい勧誘、詐欺</button>
+  </nav>
+
+  <section class="card">
+    <label for="inputText">相手の言葉、または自分の言いたいこと</label>
+    <textarea id="inputText" rows="3" placeholder="例: もう限界、実家に帰る"></textarea>
+    <div class="row">
+      <button id="sendBtn" class="primary">インコに聞く</button>
+      <button id="nextBtn">次へ</button>
+      <span class="hint">表示が終わると自動で進みます</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>インコの返し</h2>
+    <div id="output" class="output" aria-live="polite"></div>
+    <div class="meta" id="outputMeta"></div>
+  </section>
+
+  <section class="card">
+    <h2>会話ログ</h2>
+    <div id="log" class="log"></div>
+  </section>
+
+  <details class="card dev">
+    <summary>開発者管理画面 - 失敗ログ</summary>
+    <div id="devLog" class="log small"></div>
+    <p class="note">ユーザー向けに「訂正」は表示しません。ここだけに残します。</p>
+  </details>
+
+  <section class="card help">
+    <h2>連絡先</h2>
+    <p>詐欺かもしれないとき: SOS47 / #9110 / 188 に相談できます。断定できないときは断定しません。</p>
+    <p>脅迫されているとき: その場を離れてから、上司や警察へ連絡してください。この画面で警察連絡を予告しません。</p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
