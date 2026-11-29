@@ -1,0 +1,14 @@
+{
+  "no_repeat_insult": true,
+  "no_police_threat": true,
+  "harassment_levels": {
+    "1": "落ち着いて伝える",
+    "2": "上司に相談する前提で切り上げる",
+    "3": "対話を終えて席を離れることだけを言う"
+  },
+  "fraud_contacts": [
+    "SOS47",
+    "#9110",
+    "188"
+  ]
+}
