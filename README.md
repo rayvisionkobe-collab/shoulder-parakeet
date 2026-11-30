@@ -7,7 +7,7 @@
 - 公開 v1: 夫婦 / 親子げんか / 職場 / 接客 / カスハラ / 怪しい勧誘、詐欺
 - v2へ延期: 片思い / 子ども / 障害特性
 
-詳細は `Shoulder Parakeet Plan.md` を参照。
+詳細は `shoulder parakeet plan.md` を参照。
 
 ## 構成
 
