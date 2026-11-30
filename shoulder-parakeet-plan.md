@@ -1,9 +1,9 @@
-# 肩の上のインコ 開発計画と公開までの全工程と進捗
+# 肩の上のインコ / Shoulder Parakeet 開発計画と公開までの全工程と進捗
 
 - 作成日: 2026-11-29
-- 最終更新: 2026-11-29
-- 状態: 設計とプロトタイプ進行中、未公開
-- 次回開始地点: GitHub環境の構築から
+- 最終更新: 2026-12-01
+- 状態: GitHub作成済み、Pages公開確認済み、Cloud Run ビルド失敗で停止中、未公開
+- 次回開始地点: IAM で Cloud Build サービスアカウントに Developer Connect の権限を付ける続きから
 - 対象: ユーザーアプリ側の開発と公開まで
 
 ## 1. アプリの目的と思想
@@ -236,7 +236,7 @@
 
 ### 8.3 ファイル構成案
 ```
-shoulder-parrot/
+shoulder-parakeet/
   README.md
   docs/
     plan.md  # このファイル
@@ -263,11 +263,13 @@ shoulder-parrot/
 ## 9. 公開までの全工程
 
 ### フェーズ0: 環境構築
-- [ ] GitHubリポジトリ作成
-- [ ] Pages 設定
+- [x] GitHubリポジトリ作成: https://github.com/rayvisionkobe-collab/shoulder-parakeet
+- [x] Pages 設定: https://rayvisionkobe-collab.github.io/shoulder-parakeet/ 動作確認済み
+- [x] README 小文字化済み
 - [ ] Secrets 登録
 - [ ] Actions 設定
 - [ ] ローカル開発環境の確認
+- [ ] Cloud Run ビルド成功: 2026-12-01 時点で失敗、Developer Connect 403 で停止中
 
 ### フェーズ1: 設計確定
 - [x] 6モードの v1 スコープ確定
@@ -334,13 +336,14 @@ shoulder-parrot/
 
 ### 10.2 進行中
 - クラウドAI利用の仕組みの設計
-- GitHub環境の構築待ち
-- 外部バックエンドの確定: Workers と Cloud Run の組み合わせ
+- GitHub環境の構築: リポジトリ作成済み、Pages 確認済み
+- 外部バックエンドの確定: Workers と Cloud Run の組み合わせ、まずは Cloud Run だけで動かす方針で進行中
 - LLMの確定: リアルタイム音声の遅延とコストの検証
+- Cloud Run 構築: 2026-12-01 に Developer Connect 接続まで進み、ビルドで 403 で停止中
 
 ### 10.3 未着手
-- GitHubリポジトリの作成
-- Cloud Run の実装
+- Cloud Run の実装の完了: ビルド成功、BACKEND_URL 接続確認、/health 確認が残っている
+- 辞書の初版作成
 - 辞書の初版作成
 - モード別検証の体系的なテスト
 - 利用規約とプライバシーポリシー
@@ -357,13 +360,386 @@ shoulder-parrot/
 
 ## 12. 次回セッションの開始手順
 
-次回は、GitHub環境の構築から進める。
+次回は、2026-12-01 の停止地点から進める。GitHub環境の構築は終わっているので、やり直さない。
 
-1. リポジトリ名を決める
-2. 公開用と非公開用を分けて作成する
-3. Pages の配信を確認する
-4. Secrets に LLM APIキーを登録する
-5. このファイルをリポジトリ直下に置く
-6. Actions の動作確認をする
+1. Google Cloud Console を開く
+2. IAM と管理 > IAM を開く
+3. Cloud Build サービスアカウント `335328551935@cloudbuild.gserviceaccount.com` に Developer Connect GitHub Connection User の権限が付いているか確認する。付いていなければ付ける
+4. 権限付与から 1〜2分待つ
+5. Cloud Run のサービス画面に戻り、編集して新しいリビジョンをデプロイから、もう一度デプロイを押す
+6. ビルドログで FETCHSOURCE が成功になるか確認する
+7. ビルドが成功したら、Cloud Run の URL を控える
+8. フロントの BACKEND_URL を `https://<Cloud Run URL>/api/chat` に変える
+9. `https://<Cloud Run URL>/health` が `{"ok": true}` を返すか確認する
+10. 公開ページで AI 返答が動くか確認する
 
 このファイルが、開発の起点になる。
+
+## 13. 2026-12-01 Cloud Run 構築作業の全記録
+
+要約なしで、当日の操作、表示文、エラー文、修正内容をそのまま残す。ここが次回の開始地点である。
+
+### 13.1 開始時点の状態
+
+- GitHub リポジトリは作成済みであった。URL は `https://github.com/rayvisionkobe-collab/shoulder-parakeet` である。
+- 公開ページは動作確認済みであった。URL は `https://rayvisionkobe-collab.github.io/shoulder-parakeet/` である。
+- README の大文字小文字の修正は済んでいた。lowercase に変更済みであった。
+- Cloud Run のサービス作成で、課金とサービス作成のところで止まっていた。ブラウザとファイル操作のみで進める方針であった。コマンドプロンプトは使わない方針であった。
+- 前回、GitHub の許可を全部のリポジトリにしてしまい、直して `shoulder-parakeet` だけに絞る作業を終えたところであった。
+
+### 13.2 Developer Connect のポップアップが出た
+
+Cloud Run のサービス作成画面で、リポジトリからのビルドを選んだときに、ポップアップが出た。
+
+ポップアップの表示内容は、次の通りであった。
+
+- Developer Connect is managed service
+- Code must listen on $PORT
+- To build, repo must include Dockerfile or source for Go, Node.js, Python, Java, .NET Core, Ruby.
+- 1 Source repository
+- Repository
+- 2 Build configuration
+
+このポップアップでは、2つだけ入れれば終わるということで進めた。
+
+### 13.3 ポップアップへの入力内容
+
+1. ソース リポジトリ
+
+- リポジトリの欄を押す
+- 接続がまだない場合は、接続を作成や新しい接続が出る。そこを押して、GitHub の許可画面で許可する
+- 繋がったら、こう選ぶ
+  - リポジトリ: `rayvisionkobe-collab/shoulder-parakeet`
+  - ブランチ: `main`
+- リポジトリの一覧に出てこないなら、接続がまだできていない合図である
+
+2. ビルド構成
+
+- ビルド構成の欄を押す
+- ビルドの種類: `Dockerfile`
+- Dockerfile の場所: `backend/Dockerfile`
+- ビルドコンテキスト: `backend`
+- `Buildpacks` と `Dockerfile` の2つが出たら、`Dockerfile` の方を選ぶ。Buildpacks にすると、バックエンドの作りと合わなくなる
+
+ポップアップの上の文について、`コードは $PORT で HTTP リクエストをリッスンする必要があります` と書いてあったが、ここのバックエンドはもう $PORT で聞く作りになっているので、気にしなくて大丈夫ということで進めた。
+
+1 と 2 を入れたら、ポップアップの一番下に出ている完了や接続やデプロイを押す。押したら、元のサービス作成の画面に戻る。戻ったら、そのまま下まで進んで作成を押すだけ、というところまで進めた。
+
+### 13.4 補足: Dockerfile の場所の組み合わせについての後からの気づき
+
+後から、ビルド失敗の原因を調べる中で、次の組み合わせの話が出た。まだビルド成功で検証できていないので、確定ではなく、確認事項として残す。
+
+- ビルドコンテキスト: `backend`
+- Dockerfile の場所: `backend/Dockerfile`
+
+この組み合わせだと、ビルドが `backend/backend/Dockerfile` を探しに行って、見つからずに失敗する可能性がある。
+
+正しいのは、次のどちらかである。
+
+A. コンテキストが backend の場合
+- ビルドコンテキスト: `backend`
+- Dockerfile の場所: `Dockerfile`
+
+B. コンテキストがリポジトリ全体の場合
+- ビルドコンテキスト: `.` または空欄
+- Dockerfile の場所: `backend/Dockerfile`
+
+2026-12-01 のビルドは、後述の 403 で FETCHSOURCE の段階で止まったので、Dockerfile の二重パスの問題が実際に起きたかどうかは、まだ確認できていない。次回、FETCHSOURCE が成功した後に、もし Dockerfile not found や COPY failed が出たら、ここを直す。
+
+Dockerfile の中身の確認方法も残す。
+
+1. `https://github.com/rayvisionkobe-collab/shoulder-parakeet` を開く
+2. `backend` を押す
+3. `Dockerfile` を押す
+4. 中の `COPY` の行を見る
+- `COPY requirements.txt` と書いてあれば、コンテキストは `backend` が正解である
+- `COPY backend/requirements.txt` と書いてあれば、コンテキストは `.` が正解である
+
+### 13.5 GitHub の OAuth トークンのリクエストのポップアップが出た
+
+次に、次のポップアップが出た。
+
+- タイトル: Google Developer Connect
+- 内容: GitHub の OAuth トークンのリクエスト
+- 内容: プロジェクト shoulder-parakeet が GitHub の OAuth トークンをリクエストしています。続行すると、トークンは Secret Manager に保存され、Developer Connect の GitHub 接続 connection-bvq3eb6 で使用できるようになります。
+- 内容: 1 人のユーザーに属するアカウントではなく、共有アカウント（いわゆる「bot アカウント」）を使用して、この認証を行うことをおすすめします。このステップで生成される認証トークンは、Secret Manager で十分な IAM 権限を持っているすべてのユーザーがアクセスできるためです。
+
+この表示は、チームで使うときの注意書きである。内容はこうである。
+
+- GitHub のトークンを Google 側の Secret Manager に保存する
+- そのトークンで、Cloud Run が GitHub からコードを取ってきてビルドする
+- そのプロジェクトで IAM 権限を持っている人全員が、そのトークンを使える状態になる
+
+つまり、他の人が同じ Google Cloud プロジェクトに入っていると、その人にもトークンが見えるよ、という注意である。
+
+今のプロジェクトは自分一人だけなので、この心配は要らない。自分の GitHub で進めて大丈夫ということで、理解した上で続行を押してよいと判断した。
+
+理解した上で続行を押した後、次に GitHub の許可画面が出る。そこでこうする。
+
+- `Authorize` / `許可する` を押す
+- リポジトリの許可は `Only select repositories` で `shoulder-parakeet` だけ選ぶ
+- 全部のリポジトリを許可しなくても、今回の分だけで動く
+
+### 13.6 間違えて全部の許可をしてしまった
+
+実際には、GitHub の許可画面で、間違えて全部の許可をしてしまった。
+
+全部の許可にしても、コードが公開されたり、消されたりはしない。Google 側がビルドのときに読める範囲が広がっただけである。自分一人だけのプロジェクトなら、今すぐ危険というわけではない。
+
+ただ、せっかくなので、今のうちに `shoulder-parakeet` だけに絞っておくことにした。
+
+直し方は、次の通りであった。
+
+1. GitHub を別タブで開く
+2. 右上の自分のアイコンを押して Settings を開く
+3. 左のメニューで Applications を押す
+4. Installed GitHub Apps のタブを開く
+5. その中にある Google Cloud / Developer Connect を探して Configure を押す
+6. Repository access で Only select repositories を選ぶ
+7. `shoulder-parakeet` だけを選んで Save を押す
+
+リポジトリが個人ではなく `rayvisionkobe-collab` の組織の下にあるので、個人の方に出てこない場合は、こっちで見る。
+
+`https://github.com/organizations/rayvisionkobe-collab/settings/installations`
+
+ここにも同じ Google Cloud の項目が出る。そこから同じように Only select repositories に変えられる。
+
+もし見つからない場合、そのまま進んでも、今回のビルドは動く。後で直しても大丈夫である。
+
+全部許可してしまったからといって、作り直しは要らない。
+
+### 13.7 修正完了の報告
+
+修正が完了したという報告があった。修正ありがとうございます。これで大丈夫です、ということで、さっきのポップアップに戻った。
+
+1. ソース リポジトリのところで、リポジトリを `rayvisionkobe-collab/shoulder-parakeet`、ブランチを `main` で選び直す
+2. ビルド構成のところで、こう入れる
+   - ビルドの種類: `Dockerfile`
+   - Dockerfile の場所: `backend/Dockerfile`
+   - ビルドコンテキスト: `backend`
+3. ポップアップの一番下の完了や接続を押す
+4. 元のサービス作成の画面に戻ったら、一番下までスクロールして作成を押す
+5. 作成を押すとビルドが始まって、数分で URL が出る。その URL が出たら、次は公開ページ側の BACKEND_URL をその URL に変えるだけ、というところまで進めた。
+
+### 13.8 エラーが出た
+
+作成を押した後、エラーが出た。
+
+表示は、次の通りであった。
+
+- リポジトリからのビルドとデプロイ （ログを表示）
+- 失敗。詳細: Build failed; check build logs for details
+
+### 13.9 ビルドログの全文
+
+ログを表示を押して確認したビルドログの全文は、次の通りであった。要約せず、そのまま残す。
+
+```
+starting build "e368f30f-685b-408b-8cd2-7e1faa86000d" using release legacy
+FETCHSOURCE
+ERROR
+ERROR: error fetching DeveloperConnect credentials: googleapi: Error 403: Permission 'developerconnect.gitRepositoryLinks.fetchReadToken' denied on resource '//developerconnect.googleapis.com/projects/335328551935/locations/asia-northeast1/connections/connection-bvq3eb6/gitRepositoryLinks/rayvisionkobe-collab-shoulder-parakeet' (or it may not exist). Remediate access with this Troubleshooter URL or share it with your administrator - https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0 .
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "developerconnect.googleapis.com",
+    "metadata": {
+      "error_info_id": "CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0",
+      "permission": "developerconnect.gitRepositoryLinks.fetchReadToken",
+      "resource": "projects/335328551935/locations/asia-northeast1/connections/connection-bvq3eb6/gitRepositoryLinks/rayvisionkobe-collab-shoulder-parakeet",
+      "troubleshooter_url": "https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9ucy9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0"
+    },
+    "reason": "IAM_PERMISSION_DENIED"
+  }
+]
+, forbidden
+```
+
+### 13.10 エラーの意味
+
+これは Dockerfile の問題ではない。権限の問題である。ログがはっきり言っている。
+
+`developerconnect.gitRepositoryLinks.fetchReadToken` がない、というエラーである。つまり Cloud Build が GitHub からコードを取ってくるためのトークンを、Developer Connect から取り出せていない。
+
+接続を作っただけでは、Cloud Build のサービスアカウントにその権限が自動で付かないことがある。ここで付ける。コマンドは要らない。ブラウザだけである。
+
+### 13.11 IAM で権限を付ける手順として案内した内容
+
+1. IAM を開く
+
+Google Cloud Console の上の検索で `IAM` と入れて、IAM と管理 > IAM を開く。
+
+2. アクセスを許可を押す
+
+上の方にある アクセスを許可 / GRANT ACCESS を押す。
+
+3. こう入れる
+
+新しいプリンシパル の欄に、これを貼る。
+
+`335328551935@cloudbuild.gserviceaccount.com`
+
+これが、このプロジェクトの Cloud Build のアカウントである。プロジェクト番号がログにあった `335328551935` と一致する。
+
+4. ロールを選ぶ
+
+ロールを選択 の欄に、こう入れて検索する。
+
+`Developer Connect`
+
+出てきた中から、これを選ぶ。
+
+Developer Connect GitHub Connection User
+
+これが `fetchReadToken` の権限を持つロールである。もしこれが出てこない場合は、Developer Connect Connection User の方でも大丈夫である。両方付けても大丈夫である。
+
+5. 保存する
+
+保存を押す。
+
+これで、Cloud Build が Developer Connect の接続からトークンを取れるようになる。
+
+6. もう一度ビルドする
+
+1〜2分待ってから、Cloud Run のサービス画面に戻って、編集して新しいリビジョンをデプロイ から、もう一度 デプロイ を押す。
+
+今度はログがこう変わる。
+
+- 最初は `FETCHSOURCE` が成功になる
+- その後に `BUILD` が始まる
+
+もしまた同じ 403 が出たら、同じ IAM の画面で、自分の Gmail アカウントにも同じロールを1つ付けてみる。自分のアカウントが接続を使う権限も要る場合がある。
+
+この 403 は、GitHub の許可を全部から1つに絞ったことが原因ではない。Cloud Build 側の IAM が足りなかっただけなので、接続の作り直しは要らない。
+
+### 13.12 ロールの検索で、他の項目が出てくるという報告
+
+実際に IAM でロールを検索したときに、`Developer Connect GitHub Connection User` ではなく、他の項目が出てくる、という報告があった。
+
+そのロール、IAM の検索だと出にくい。名前を全部入れて検索すると、他のものに紛れる。
+
+Developer Connect の方から付けると、Developer Connect のロールだけに絞られて見つけやすい、ということで、次の手順を案内した。
+
+Developer Connect の方から付ける
+
+1. Console の上の検索で `Developer Connect` と入れて、Developer Connect を開く
+2. Connections / 接続 を押す
+3. `connection-bvq3eb6` を押す
+4. 上のタブの 権限 / PERMISSIONS を押す
+5. アクセスを許可 / GRANT ACCESS を押す
+6. 新しいプリンシパルにこれを入れる
+   `335328551935@cloudbuild.gserviceaccount.com`
+7. ロールのところは、全部の名前を入れないで、こうだけ入れる
+   ` GitHub Connection`
+
+ここに出てくる候補の中に、こういうのがある。
+
+- Developer Connect GitHub Connection User
+- 日本語表示だと Developer Connect GitHub 接続ユーザー
+
+これを選んで 保存 を押す。
+
+それでも出てこない場合
+
+同じ場所で、これでも大丈夫である。
+
+Developer Connect Connection Admin
+
+こちらにも `fetchReadToken` の権限が入っている。自分一人だけのプロジェクトなら、Admin を付けても問題ない。後で絞りたくなったら、またここから変えられる。
+
+IAM の方で探す場合は、検索欄に `developerconnect.gitRepositoryLinkUser` と入れると、ID で直接出る。タイトルではなく、ID の方で探すのが確実である。
+
+付け終わったら、1〜2分待って、Cloud Run からもう一度 デプロイ を押す。
+
+### 13.13 connection-bvq3eb6 を押したときの画面
+
+`connection-bvq3eb6` を押すと、こういう画面が出た。
+
+- 接続の詳細
+- connection-bvq3eb6
+- ロケーション: asia-northeast1
+- プロバイダ: GitHub
+- URL: https://github.com
+- プロバイダ認証アカウント: rayvisionkobe-collab
+- ステータス: 有効
+- データ所在地: 無効
+- GitHub アプリ: Developer Connect
+- リポジトリ
+- 追加設定
+- リポジトリ
+- フィルタ
+- 名前
+- URL
+- rayvisionkobe-collab-shoulder-parakeet / rayvisionkobe-collab/shoulder-parakeet
+- Agent Engine へのデプロイ
+- Agent Engine でソースコードからビルドしてデプロイします
+- Firebase App Hosting
+- Firebase App Hosting を使用してソースコードをビルドしてデプロイします
+
+この画面で合っている。接続自体はちゃんとできている。
+
+- ステータス: 有効
+- 認証アカウント: rayvisionkobe-collab
+- リポジトリ: `shoulder-parakeet` だけ
+
+さっきの修正が効いている。ここはもう触らなくて大丈夫である。
+
+権限はこの画面にはない。IAM の方で付ける。
+
+### 13.14 IAM で付ける、確実な探し方として再度案内した内容
+
+1. Console の上の検索で `IAM` と入れて、IAM と管理 > IAM を開く
+2. アクセスを許可 を押す
+3. 新しいプリンシパルにこれを入れる
+   `335328551935@cloudbuild.gserviceaccount.com`
+4. ロールのところは、名前を全部入れないでください。ID の一部だけ入れる
+   `gitRepositoryLinkUser`
+
+   これで1つだけ出る。
+   Developer Connect GitHub Connection User
+   `roles/developerconnect.gitRepositoryLinkUser`
+
+5. それを選んで 保存 を押す
+
+名前で探すと他のものに紛れるので、ID の `gitRepositoryLinkUser` で探すのが確実である。日本語表示でも、ID は英語のまま出る。
+
+それでも出てこない場合
+
+同じ場所で、こう入れる。
+
+`Connection Admin`
+
+出てくる Developer Connect Connection Admin を選んで保存でも大丈夫である。こちらにも `fetchReadToken` の権限が入っている。自分一人だけのプロジェクトなら、これで進めて大丈夫である。
+
+もう1つの方法
+
+さっきのエラーログにあった Troubleshooter の URL を開くと、不足している権限と付与のボタンがそのまま出る。IAM の検索がうまくいかないときは、そちらから付ける方が早い。
+
+付け終わったら、1〜2分待って、Cloud Run からもう一度 デプロイ を押す。今度は `FETCHSOURCE` が成功になるはずである。
+
+### 13.15 2026-12-01 の停止地点
+
+時間が来た。今日はここまでである。2026-12-01 は、ここでエラーが出て、進めないところまでであった。
+
+停止地点は、次の通りである。
+
+- IAM で Cloud Build サービスアカウントへの権限付与が、まだ完了していない
+- Developer Connect の接続自体は有効で、リポジトリは `shoulder-parakeet` だけに絞れている
+- Cloud Run のビルドは、FETCHSOURCE の 403 で止まっている
+- Dockerfile の二重パスの可能性は、まだ検証できていない。FETCHSOURCE が成功してから確認する
+- 次回は、IAM の権限付与の続きから始める。接続の作り直しは要らない。GitHub の許可の絞り直しも要らない。
+
+### 13.16 次回に残っていること
+
+- IAM で `335328551935@cloudbuild.gserviceaccount.com` に `roles/developerconnect.gitRepositoryLinkUser` または `Developer Connect Connection Admin` を付ける
+- 1〜2分待って、Cloud Run で再デプロイする
+- FETCHSOURCE 成功を確認する
+- もし Dockerfile not found や COPY failed が出たら、13.4 の A または B に直す
+- ビルド成功後、Cloud Run の URL を控える
+- フロントの BACKEND_URL を `https://<Cloud Run URL>/api/chat` に変える
+- `https://<Cloud Run URL>/health` が `{"ok": true}` を返すか確認する
+- 公開ページで AI 返答が動くか確認する
+- 課金アプローチの判断は、Cloud Run が動いてから改めて決める。Cloud Run で予算アラートと最大インスタンス 1 で続けるか、Render に切り替えるかは、まだ決めていない
+
+
