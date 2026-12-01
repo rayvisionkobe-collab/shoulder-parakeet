@@ -71,7 +71,7 @@ function addDevLog(msg) {
 
 // バックエンド呼び出し。BACKEND_URL を設定すれば Cloud Run に繋がる
 // 未設定のときは、ローカルの簡易フォールバックで返す (本番では使わない)
-const BACKEND_URL = ''; // 例: https://shoulder-parakeet-xxx.run.app/api/chat
+const BACKEND_URL = 'https://shoulder-parakeet-335328551935.asia-northeast1.run.app/api/chat'; // 例: https://shoulder-parakeet-xxx.run.app/api/chat
 
 async function callBackend(text) {
   if (!BACKEND_URL) {
