@@ -69,7 +69,7 @@ def chat():
     prompt = load_template().format(mode=mode, text=anon_text, dict_excerpt=dict_excerpt, history=anon_history)
     url = f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}'
     try:
-        r = requests.post(url, json={'contents': [{'parts': [{'text': prompt}]}]}, timeout=8)
+        r = requests.post(url, json={'contents': [{'parts': [{'text': prompt}]}]}, timeout=25)
         r.raise_for_status()
         data = r.json()
         reply = data['candidates'][0]['content']['parts'][0]['text']
