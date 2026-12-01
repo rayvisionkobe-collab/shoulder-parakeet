@@ -68,13 +68,23 @@ def chat():
 
     prompt = load_template().format(mode=mode, text=anon_text, dict_excerpt=dict_excerpt, history=anon_history)
     url = f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}'
-    try:
-        r = requests.post(url, json={'contents': [{'parts': [{'text': prompt}]}]}, timeout=25)
-        r.raise_for_status()
-        data = r.json()
-        reply = data['candidates'][0]['content']['parts'][0]['text']
-    except Exception as e:
-        print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed: {e}')
+    payload = {
+        'contents': [{'parts': [{'text': prompt}]}],
+        'generationConfig': {'maxOutputTokens': 1024},
+    }
+    reply = None
+    for attempt in range(2):
+        try:
+            r = requests.post(url, json=payload, timeout=60)
+            if r.status_code != 200:
+                print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} (attempt {attempt + 1}): {r.text[:200]}')
+                continue
+            data = r.json()
+            reply = data['candidates'][0]['content']['parts'][0]['text']
+            break
+        except Exception as e:
+            print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed (attempt {attempt + 1}): {e}')
+    if reply is None:
         reply = '今はうまく繋がりませんでした。少し間を置いて、もう一度試してください。'
         return jsonify({'reply': reply, 'latency_ms': int((time.time()-started)*1000), 'fallback': True})
 
