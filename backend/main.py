@@ -17,7 +17,7 @@ def add_cors(resp):
 def chat_options():
     return ('', 204)
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.8-flash')
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.6-flash')
 
 # 伏せ字化: 氏名、電話、住所、口座、暗証番号など
 PATTERNS = [
@@ -70,7 +70,10 @@ def chat():
     url = f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}'
     payload = {
         'contents': [{'parts': [{'text': prompt}]}],
-        'generationConfig': {'maxOutputTokens': 1024},
+        'generationConfig': {
+            'maxOutputTokens': 1024,
+            'thinkingConfig': {'thinkingLevel': 'low'},
+        },
     }
     reply = None
     for attempt in range(2):
