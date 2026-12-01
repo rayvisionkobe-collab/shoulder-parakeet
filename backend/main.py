@@ -67,7 +67,6 @@ def chat():
         return jsonify({'reply': safety_check(reply, mode), 'latency_ms': int((time.time()-started)*1000), 'fallback': True})
 
     prompt = load_template().format(mode=mode, text=anon_text, dict_excerpt=dict_excerpt, history=anon_history)
-    url = f'https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}'
     payload = {
         'contents': [{'parts': [{'text': prompt}]}],
         'generationConfig': {
@@ -75,18 +74,37 @@ def chat():
             'thinkingConfig': {'thinkingLevel': 'low'},
         },
     }
+    # 太陽の涙方式: クォータはモデルごとに別枠。429/503/404 では同じモデルを
+    # 叩き直さず、少し待って次のモデルへ進む (fetch.py v74 の設計を移植)
+    models = []
+    for m in [GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash',
+              'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview']:
+        if m and m not in models:
+            models.append(m)
     reply = None
-    for attempt in range(2):
+    used_model = None
+    for model in models:
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}'
         try:
             r = requests.post(url, json=payload, timeout=60)
-            if r.status_code != 200:
-                print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} (attempt {attempt + 1}): {r.text[:200]}')
-                continue
-            data = r.json()
-            reply = data['candidates'][0]['content']['parts'][0]['text']
-            break
         except Exception as e:
-            print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed (attempt {attempt + 1}): {e}')
+            print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed model={model}: {e}')
+            continue
+        if r.status_code == 200:
+            try:
+                reply = r.json()['candidates'][0]['content']['parts'][0]['text']
+                used_model = model
+            except Exception as e:
+                print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini parse failed model={model}: {e}')
+                continue
+            break
+        print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} model={model}: {r.text[:200]}')
+        if r.status_code == 429:
+            time.sleep(20)
+        elif r.status_code == 503:
+            time.sleep(5)
+    if used_model:
+        print(f'[INFO] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini ok model={used_model}')
     if reply is None:
         reply = '今はうまく繋がりませんでした。少し間を置いて、もう一度試してください。'
         return jsonify({'reply': reply, 'latency_ms': int((time.time()-started)*1000), 'fallback': True})
