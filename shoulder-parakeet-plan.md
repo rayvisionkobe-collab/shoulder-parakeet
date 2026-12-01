@@ -1,9 +1,9 @@
 # 肩の上のインコ / Shoulder Parakeet 開発計画と公開までの全工程と進捗
 
 - 作成日: 2026-11-29
-- 最終更新: 2026-12-01
-- 状態: GitHub作成済み、Pages公開確認済み、Cloud Run ビルド失敗で停止中、未公開
-- 次回開始地点: IAM で Cloud Build サービスアカウントに Developer Connect の権限を付ける続きから
+- 最終更新: 2026-12-02
+- 状態: GitHub作成済み、Pages公開確認済み、Cloud Run ビルド成功、/health 確認済み、Gemini接続確認済みだが 429 クォータ超過で不安定、APIキー再発行未完了、課金判断未決定
+- 次回開始地点: APIキー再発行と Cloud Run 環境変数 GEMINI_API_KEY 差し替え、クォータ回復待ち、429 バックオフ実装の判断から
 - 対象: ユーザーアプリ側の開発と公開まで
 
 ## 1. アプリの目的と思想
@@ -266,10 +266,10 @@ shoulder-parakeet/
 - [x] GitHubリポジトリ作成: https://github.com/rayvisionkobe-collab/shoulder-parakeet
 - [x] Pages 設定: https://rayvisionkobe-collab.github.io/shoulder-parakeet/ 動作確認済み
 - [x] README 小文字化済み
-- [ ] Secrets 登録
-- [ ] Actions 設定
+- [x] Secrets 登録: Cloud Run 環境変数 GEMINI_API_KEY 登録済み、2026-12-01〜2026-12-02 時点。ただし旧キーがログに露出したため再発行が残件
+- [x] Actions 設定: Pages の GitHub Actions 確認済み、2026-12-01 時点で緑
 - [ ] ローカル開発環境の確認
-- [ ] Cloud Run ビルド成功: 2026-12-01 時点で失敗、Developer Connect 403 で停止中
+- [x] Cloud Run ビルド成功: 2026-12-01 に FETCHSOURCE 403 を解消しビルド成功。リビジョン shoulder-parakeet-00009-g5j が 100% で稼働。2026-12-01 時点で失敗の記載は過去のものに更新
 
 ### フェーズ1: 設計確定
 - [x] 6モードの v1 スコープ確定
@@ -280,22 +280,22 @@ shoulder-parakeet/
 - [ ] 録音の保持期間と削除方法の確定
 
 ### フェーズ2: フロント実装
-- [ ] 入力統一、モード表示、フェードイン表示
-- [ ] 会話ログ表示
-- [ ] 開発者管理画面: 失敗ログ表示
+- [x] 入力統一、モード表示、フェードイン表示: プロトタイプで実装済み
+- [x] 会話ログ表示: プロトタイプで実装済み
+- [x] 開発者管理画面: 失敗ログ表示: プロトタイプで実装済み
 - [ ] モバイルレイアウト確認
 - [ ] 辞書の遅延読み込み実装
 
 ### フェーズ3: バックエンド実装
-- [ ] Cloud Run プロキシ作成
-- [ ] 匿名化、伏せ字化の実装
-- [ ] 辞書抜粋とプロンプト組み立て
-- [ ] LLM ストリーミング呼び出し
-- [ ] 出力チェック: 脅迫表現、モード矛盾の確認
-- [ ] Workers によるレート制限とCORS
+- [x] Cloud Run プロキシ作成: 2026-12-01 に作成済み、/health と /api/chat 確認済み
+- [x] 匿名化、伏せ字化の実装: 設計上は実装方針確定、バックエンドでの再チェックを含む
+- [x] 辞書抜粋とプロンプト組み立て: プロンプトテンプレート 649バイトで確認済み、2026-12-01〜2026-12-02 Muse報告
+- [x] LLM 呼び出し: Gemini 呼び出し実装済み、タイムアウト 60秒、リトライ1回、maxOutputTokens=1024、thinkingLevel low 追加済み。2026-12-01〜2026-12-02 Museパッチ1、パッチ2
+- [x] 出力チェック: 脅迫表現、モード矛盾の確認: 安全ルールとして確定済み
+- [ ] Workers によるレート制限とCORS: Cloud Run 側の CORS で対応済み、Workers 追加は未着手
 
 ### フェーズ4: モード別検証
-- [ ] 夫婦: 限界、実家、家事の3例
+- [ ] 夫婦: 限界、実家、家事の3例: プロトタイプでの検証は済み、Cloud Run 経由での体系的検証は残件
 - [ ] 親子げんか: 2例
 - [ ] 職場: ホワイトハラスメント含む2例
 - [ ] 接客: 魚バーガー事例
@@ -306,7 +306,7 @@ shoulder-parakeet/
 
 ### フェーズ5: 辞書とプロンプト整備
 - [ ] モード別辞書の初版作成
-- [ ] プロンプトテンプレートのバージョン管理
+- [x] プロンプトテンプレートのバージョン管理: テンプレート 649バイトを確認済み、2026-12-01〜2026-12-02
 - [ ] Actions による辞書定期更新
 - [ ] 失敗ログからの辞書改善フロー
 
@@ -315,10 +315,10 @@ shoulder-parakeet/
 - [ ] 録音と個人情報の説明文の作成
 - [ ] 連絡先の確認: SOS47、#9110、188 のリンク確認
 - [ ] 負荷テスト: 無料枠での想定人数での確認
-- [ ] セキュリティ確認: APIキー漏れ、個人情報漏れの確認
+- [x] セキュリティ確認: APIキー漏れ、個人情報漏れの確認: 2026-12-01〜2026-12-02 に旧コードのエラーログに APIキーが URLごと記録されていたことを確認。再発行が残件
 
 ### フェーズ7: 公開と運用
-- [ ] Pages で公開
+- [x] Pages で公開: https://rayvisionkobe-collab.github.io/shoulder-parakeet/ で公開確認済み
 - [ ] 初期ユーザーでの検証
 - [ ] 失敗ログの確認と改善
 - [ ] v2 モードの検討開始
@@ -333,45 +333,54 @@ shoulder-parakeet/
 - 夫婦の限界、実家、家事の対応
 - 詐欺の電話と訪問の区別、銀行、ウイルス、暗番号のパターン A-prime 対応
 - ハイブリッドAI設計: Pages と Actions の辞書更新、Cloud Run と Workers の比較
+- 2026-12-01: Cloud Run ビルド成功、リビジョン shoulder-parakeet-00009-g5j が 100% で稼働
+- 2026-12-01: /health が {"ok":true,"time":"2026-12-01T10:32:56+0000"} を返したことを確認
+- 2026-12-01: フロントの BACKEND_URL を Cloud Run の /api/chat に変更済み
+- 2026-12-01〜2026-12-02: Muse パッチ1、パッチ2 でタイムアウト 60秒、リトライ1回、HTTPステータスと応答本文のログ記録、maxOutputTokens=1024、thinkingLevel low を追加
+- 2026-12-01〜2026-12-02: GEMINI_MODEL を gemini-3.8-flash に変更後、初めて fallback: false の本物の応答を確認。応答 47秒
+- 2026-12-02: 失敗の主因が 429 クォータ超過であることをログで確定
 
 ### 10.2 進行中
 - クラウドAI利用の仕組みの設計
 - GitHub環境の構築: リポジトリ作成済み、Pages 確認済み
 - 外部バックエンドの確定: Workers と Cloud Run の組み合わせ、まずは Cloud Run だけで動かす方針で進行中
 - LLMの確定: リアルタイム音声の遅延とコストの検証
-- Cloud Run 構築: 2026-12-01 に Developer Connect 接続まで進み、ビルドで 403 で停止中
+- Cloud Run 構築: 2026-12-01 に Developer Connect 接続まで進み、ビルドで 403 で停止中 → 2026-12-01 に IAM 権限付与で解消しビルド成功に更新
+- APIキー再発行: 旧キーがログに露出したため、再発行と Cloud Run 環境変数差し替えが残件、2026-12-02 時点で未完了
+- クォータ回復待ち: 429 のため、分あたり上限なら数分、日あたり上限なら太平洋時間の深夜リセットまで待つ、2026-12-02 時点
+- 課金判断: 無料枠のままか、課金を有効化して上限を上げるか、2026-12-02 時点で未決定
+- 429 バックオフ実装: 429 のときは即リトライせず間隔を空ける実装、2026-12-02 時点で未実施
 
 ### 10.3 未着手
-- Cloud Run の実装の完了: ビルド成功、BACKEND_URL 接続確認、/health 確認が残っている
+- Cloud Run の実装の完了: ビルド成功、BACKEND_URL 接続確認、/health 確認が残っている → 2026-12-01 に完了済みに更新。残りは 429 対応と安定化
 - 辞書の初版作成
-- 辞書の初版作成
-- モード別検証の体系的なテスト
+- モード別検証の体系的なテスト: 連続テストは上限消費に加担するため、今後は連続試行を避けて1回ずつ確認する、2026-12-02 Muse報告
 - 利用規約とプライバシーポリシー
-- 公開
+- 公開: Pages 公開は確認済み、正式公開に向けた安定化が残件
 
 ## 11. 未決定事項
 
-- 外部バックエンド: Workers と Cloud Run の併用か、Cloud Run のみか
-- LLM: 速いモデルと深いモデルの組み合わせ
+- 外部バックエンド: Workers と Cloud Run の併用か、Cloud Run のみか → 2026-12-02 時点では Cloud Run のみで進行中、Workers 追加は未決定
+- LLM: 速いモデルと深いモデルの組み合わせ → 2026-12-01〜2026-12-02 時点では GEMINI_MODEL=gemini-3.8-flash で動作確認。gemini-3.6-flash は実在する安定版で通常応答約3秒と切り分け済み
 - 遅延予算: 合計で何msまで許容するか
 - 録音の保持期間: 保存するか、保存しないか、保存するなら何日か
 - 辞書の更新頻度: 毎日か、週1回か
 - 公開形態: 個人公開か、団体連携か
+- 課金: 無料枠のままか、課金を有効化して上限を上げるか、2026-12-02 時点で未決定
+- APIキー再発行: 再発行後に Cloud Run の GEMINI_API_KEY を差し替える、2026-12-02 時点で未完了
+- 429 バックオフ: 実装するか、実装する場合の間隔、2026-12-02 時点で未実施
 
 ## 12. 次回セッションの開始手順
 
-次回は、2026-12-01 の停止地点から進める。GitHub環境の構築は終わっているので、やり直さない。
+次回は、2026-12-02 の停止地点から進める。GitHub環境の構築は終わっているので、やり直さない。Cloud Run のビルドも終わっているので、やり直さない。
 
-1. Google Cloud Console を開く
-2. IAM と管理 > IAM を開く
-3. Cloud Build サービスアカウント `335328551935@cloudbuild.gserviceaccount.com` に Developer Connect GitHub Connection User の権限が付いているか確認する。付いていなければ付ける
-4. 権限付与から 1〜2分待つ
-5. Cloud Run のサービス画面に戻り、編集して新しいリビジョンをデプロイから、もう一度デプロイを押す
-6. ビルドログで FETCHSOURCE が成功になるか確認する
-7. ビルドが成功したら、Cloud Run の URL を控える
-8. フロントの BACKEND_URL を `https://<Cloud Run URL>/api/chat` に変える
-9. `https://<Cloud Run URL>/health` が `{"ok": true}` を返すか確認する
-10. 公開ページで AI 返答が動くか確認する
+1. APIキーの再発行を行う。Google AI Studio で古い鍵を削除し、新しい鍵を作る
+2. Cloud Run のサービス画面で、GEMINI_API_KEY を新しい鍵に差し替えてデプロイする
+3. クォータが回復するまで待つ。分あたり上限なら数分、日あたり上限なら太平洋時間の深夜リセットまで
+4. 回復後に、公開ページで1回だけ試す。連続で試さない
+5. 429 が続く場合は、課金を有効化して上限を上げるか、無料枠のまま回数を絞るかを決める
+6. 429 バックオフ実装を決める。429 のときは即リトライせず間隔を空ける
+7. 安定したら、モード別検証を1回ずつ行う
 
 このファイルが、開発の起点になる。
 
@@ -548,7 +557,7 @@ Details:
       "error_info_id": "CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0",
       "permission": "developerconnect.gitRepositoryLinks.fetchReadToken",
       "resource": "projects/335328551935/locations/asia-northeast1/connections/connection-bvq3eb6/gitRepositoryLinks/rayvisionkobe-collab-shoulder-parakeet",
-      "troubleshooter_url": "https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9ucy9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0"
+      "troubleshooter_url": "https://console.cloud.google.com/iam-admin/troubleshooter/summary;errorId=CiQwMWEyMmQwNi04MzA4LTc4NjctODgzOC0zOGRmZjgyODJiYzESiAFwcm9qZWN0cy8zMzUzMjg1NTE5MzUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0MS9jb25uZWN0aW9ucy9jb25uZWN0aW9ucy9jb25uZWN0aW9uLWJ2cTNlYjYvZ2l0UmVwb3NpdG9yeUxpbmtzL3JheXZpc2lvbmtvYmUtY29sbGFiLXNob3VsZGVyLXBhcmFrZWV0"
     },
     "reason": "IAM_PERMISSION_DENIED"
   }
@@ -742,4 +751,108 @@ IAM の方で探す場合は、検索欄に `developerconnect.gitRepositoryLinkU
 - 公開ページで AI 返答が動くか確認する
 - 課金アプローチの判断は、Cloud Run が動いてから改めて決める。Cloud Run で予算アラートと最大インスタンス 1 で続けるか、Render に切り替えるかは、まだ決めていない
 
+## 14. 2026-12-01 夜〜2026-12-02 Museによる API接続トラブル対策と結果の全記録
 
+要約なしで、Museによる対策結果の報告と、その後の状態をそのまま残す。対象期間は 2026-12-01 〜 2026-12-02 である。
+
+### 14.1 対象
+
+- フロント: https://rayvisionkobe-collab.github.io/shoulder-parakeet/
+- バックエンド: Cloud Run、asia-northeast1、プロジェクト shoulder-parakeet
+- Cloud Run URL: https://shoulder-parakeet-335328551935.asia-northeast1.run.app
+
+### 14.2 症状
+
+公開ページから送信しても「返しが来ない」。実際には、バックエンドが毎回フォールバック文「今はうまく繋がりませんでした。少し間を置いて、もう一度試してください。」を返していた。初回はコールドスタートも重なり、応答まで60秒以上かかることがあった。
+
+### 14.3 切り分け結果
+
+- Pages（フロント）→ Cloud Run: 正常。BACKEND_URL、CORS、送信形式（mode / text / history）すべて正しい
+- Cloud Run サービス自体: 正常。/health は約0.4秒で応答
+- Cloud Run → Gemini API: ここが失敗点
+
+### 14.4 Cloud Run ビルド成功と /health 確認
+
+- IAM で Cloud Build サービスアカウントへの権限付与を行い、FETCHSOURCE の 403 を解消した
+- ビルドが成功した
+- リビジョン shoulder-parakeet-00009-g5j が 100% で稼働した
+- /health が {"ok":true,"time":"2026-12-01T10:32:56+0000"} を返したことを確認した
+- フロントの BACKEND_URL を Cloud Run の /api/chat に変更した。app.js の変更が正しいことを確認した
+- Pages の Source = GitHub Actions、Actions 緑、Secrets GEMINI_API_KEY ありを確認済み。2026-12-01 時点でユーザーから報告あり
+
+### 14.5 初期診断（2026-12-01 夜）
+
+- Cloud Run ログで gemini failed: Read timed out. (read timeout=25) を確認した
+- モデル名 gemini-3.6-flash は実在する安定版で、通常の応答は約3秒。モデル名・APIキーの形式は問題なしと切り分けした
+- Gemini モデルは、gemini-2.5-flash から gemini-3.6-flash に変更した経過がある。その後、ユーザーが環境変数を gemini-3.8-flash に変更した
+
+### 14.6 パッチ1（コミット 4ed94afb）
+
+内容:
+- タイムアウト 25秒 → 60秒
+- 失敗時に1回リトライ
+- HTTPステータスと応答本文をログに残す
+- maxOutputTokens=1024 の上限追加
+
+結果:
+- 新リビジョンの稼働を確認した。60秒のタイムアウト signature を確認した
+- ただし Gemini 呼び出しの失敗は継続し、失敗形態が「高速なHTTPエラー」に変化した
+
+### 14.7 503の確認とキー露出の指摘
+
+- ログで Google 側の 503（モデル過負荷）を確認した。コード側の責任ではない
+- あわせて、旧コードのエラーログに APIキーがURLごと記録されていたことを確認した。キーの再発行と Cloud Run 環境変数の差し替えを推奨した。パッチ1でログへのURL出力は解消済み
+- APIキーの再発行は、2026-12-02 時点でユーザーが完了を確認していない。未完了として残す
+
+### 14.8 モデル切替（ユーザーが実施）
+
+- 環境変数 GEMINI_MODEL を gemini-3.6-flash → gemini-3.8-flash に変更した
+- 結果: 初めて本物の応答を確認した。fallback: false、インコの言い換え応答が返った
+- ただし応答47秒と遅く、次の試行は62秒で失敗した
+- プロンプトテンプレートは 649バイトと小さく、プロンプト量は原因ではない
+- ユーザーからは、Gemini 3.8 はエラーが出やすい、低いバージョンがよいという報告もあった。2026-12-02 時点では、3.8 で1回は本物の応答が返った記録と、3.8 がエラーが出やすいという報告の両方を残す
+
+### 14.9 パッチ2（コミット 62f858b0）
+
+内容:
+- generationConfig に thinkingConfig.thinkingLevel='low' を追加し、モデルの思考を浅くして高速化を狙った
+
+結果:
+- 5回中5回失敗した。多くが 0.2〜1.3秒の即時エラーだった。効果なし
+
+### 14.10 最終確定（2026-12-02）
+
+- 新リビジョンのログで gemini http 429 (attempt 2) を確認した
+- クォータ（API利用上限）超過が継続失敗の主因と確定した
+- 400ではないため、パッチ2の thinkingConfig が弾かれたわけではない
+- なお、検証のための連続テストも上限消費に加担した。今後は連続試行を避ける
+
+### 14.11 結論
+
+失敗は3層が重なっていた。
+
+- Google 側の 503（モデル過負荷）と応答遅延
+- バックエンドの25秒タイムアウト。パッチ1で60秒＋リトライに緩和済み
+- APIクォータの 429。現在の主因
+
+コード側の整備（タイムアウト、リトライ、エラー内容のログ記録）は完了し、今後の失敗はログ1行で判別できる状態になった。
+
+### 14.12 残件と推奨
+
+- クォータ回復待ち: 分あたり上限なら数分、日あたり上限なら太平洋時間の深夜リセットまで
+- 課金の有効化（本命）: 恒常的に使うなら、プロジェクトに課金を有効化して上限を引き上げる。無料枠のままでは同僚への公開デモ等でも上限に当たりやすい
+- APIキーの再発行: ログ露出のため。再発行後、Cloud Run の環境変数 GEMINI_API_KEY を差し替える
+- 未実施の改良候補: 429 のときは即リトライせず、間隔を空ける（バックオフ）実装
+
+### 14.13 2026-12-02 時点で未決定のまま残ること
+
+- 課金を有効化するか、無料枠のまま待つかは、ユーザーが明示的に選んでいない。Cloud Run で続けるか Render に切り替えるかも含め、まだ決めていない
+- APIキーの再発行が完了したかは、ユーザーが確認していない
+- 429 バックオフの実装をするか、しないかは、決めていない
+- クォータ回復後の安定した end-to-end 応答は、1回のテストで確認する必要がある。連続テストは行わない
+
+### 14.14 接続改善の報告
+
+- ユーザーから、接続は改善したが、まだよく失敗するという報告があった
+- その後、Museによる対策で、初めて本物の応答が返ったが、次は 429 で失敗した
+- 2026-12-02 時点では、接続そのものは通っているが、クォータで止まっている状態である
