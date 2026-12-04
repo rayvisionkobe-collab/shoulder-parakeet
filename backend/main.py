@@ -74,8 +74,9 @@ def chat():
             'thinkingConfig': {'thinkingLevel': 'low'},
         },
     }
-    # 太陽の涙方式: クォータはモデルごとに別枠。429/503/404 では同じモデルを
-    # 叩き直さず、少し待って次のモデルへ進む (fetch.py v74 の設計を移植)
+    # Patch 4: クォータはモデルごとに別枠。429/503/404 では待たずに次のモデルへ
+    # 進む。待つのは同じモデルにもう1回かけるときだけ (fetch.py v74 の設計を移植
+    # したが、別モデルへの逃げでの待ちは不要と判明)
     models = []
     for m in [GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash',
               'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview']:
@@ -99,10 +100,8 @@ def chat():
                 continue
             break
         print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} model={model}: {r.text[:200]}')
-        if r.status_code == 429:
-            time.sleep(20)
-        elif r.status_code == 503:
-            time.sleep(5)
+        # 別モデルへ逃げるときは待たない（クォータはモデル別）。同じモデルの
+        # 再試行のときだけ待つ。
     if used_model:
         print(f'[INFO] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini ok model={used_model}')
     if reply is None:
