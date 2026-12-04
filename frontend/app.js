@@ -104,16 +104,25 @@ document.getElementById('sendBtn').addEventListener('click', async () => {
       setTimeout(() => { input.value = ''; input.focus(); }, 800);
     };
     if (data.utterance) {
-      // 辞書の返し: 発話案を先に大きく、ほどき (解説) を下に小さく表示する
+      // 辞書の返し: 発話案を先に大きく、ほどき (解説) は「対話の解説」ボックスに分けて表示する
       out.textContent = '';
       const u = document.createElement('div');
       u.className = 'utterance';
+      const box = document.createElement('div');
+      box.className = 'explain-box';
+      const head = document.createElement('div');
+      head.className = 'explain-head';
+      head.textContent = '対話の解説';
       const n = document.createElement('div');
       n.className = 'note';
+      box.appendChild(head);
+      box.appendChild(n);
+      box.style.display = 'none';
       out.appendChild(u);
-      out.appendChild(n);
+      out.appendChild(box);
       typewriter(data.utterance, u, () => {
         n.textContent = data.note || '';
+        box.style.display = '';
         finish(data.utterance + (data.note ? '\n' + data.note : ''));
       });
     } else {
