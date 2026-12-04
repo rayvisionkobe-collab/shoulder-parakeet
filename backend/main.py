@@ -78,8 +78,10 @@ def chat():
     # 進む。待つのは同じモデルにもう1回かけるときだけ (fetch.py v74 の設計を移植
     # したが、別モデルへの逃げでの待ちは不要と判明)
     models = []
-    for m in [GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash',
-              'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview']:
+    # Patch 5: 2026-12-01 の実績ログ (gemini ok model=gemini-3.5-flash-lite) に
+    # 基づき、通ったモデルをチェーンの先頭に置く (§16.9 の1番)
+    for m in ['gemini-3.5-flash-lite', GEMINI_MODEL, 'gemini-3.8-flash',
+              'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview']:
         if m and m not in models:
             models.append(m)
     reply = None
