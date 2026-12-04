@@ -17,6 +17,8 @@ button{cursor:pointer}
 #nextBtn{background:#fff;border:1px solid #ddd;padding:10px 14px;border-radius:999px}
 .hint{color:#888;font-size:12px}
 .output{min-height:84px;font-size:18px;white-space:pre-wrap}
+.output .utterance{font-size:20px;font-weight:600;white-space:pre-wrap}
+.output .note{font-size:14px;color:#555;margin-top:10px;white-space:pre-wrap}
 .meta{color:#888;font-size:12px;margin-top:8px}
 .log{display:flex;flex-direction:column;gap:8px}
 .log .item{padding:10px;background:#fafaf7;border-radius:8px}
