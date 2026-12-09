@@ -13,6 +13,47 @@ def add_cors(resp):
     resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     return resp
 
+# --- 不正アクセス検知ログ ---
+# Cloud Run のリクエストログには全アクセスが残るが埋もれるため、怪しい
+# リクエストだけを構造化ログ (severity=WARNING の JSON 1行) で印を付ける。
+# 正常なリクエストには何も出さない。レスポンスには一切触れない (観測のみ)。
+PROBE_PREFIXES = ('/.env', '/.git', '/wp-admin', '/wp-login.php',
+                  '/phpmyadmin', '/.aws', '/config', '/actuator')
+PROBE_EXTENSIONS = ('.php', '.asp', '.aspx', '.jsp')
+
+def classify_security_event(path, status):
+    """検知対象なら reason を、対象外なら None を返す (純粋関数・テスト用)。"""
+    p = (path or '').lower()
+    if p.startswith(PROBE_PREFIXES) or p.endswith(PROBE_EXTENSIONS):
+        return 'probe_path'
+    if status == 404:
+        return 'not_found'
+    if status in (400, 422):
+        return 'bad_request'
+    return None
+
+@app.after_request
+def security_log(resp):
+    try:
+        reason = classify_security_event(request.path, resp.status_code)
+        if reason:
+            forwarded = request.headers.get('X-Forwarded-For', '')
+            client_ip = forwarded.split(',')[0].strip() if forwarded else (request.remote_addr or '')
+            event = {
+                'severity': 'WARNING',
+                'security_event': True,
+                'reason': reason,
+                'method': request.method,
+                'path': request.path,
+                'status': resp.status_code,
+                'client_ip': client_ip,
+                'user_agent': request.headers.get('User-Agent', ''),
+            }
+            print(json.dumps(event, ensure_ascii=False), flush=True)
+    except Exception:
+        pass
+    return resp
+
 @app.route('/api/chat', methods=['OPTIONS'])
 def chat_options():
     return ('', 204)
