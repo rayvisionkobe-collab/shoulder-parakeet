@@ -262,17 +262,17 @@ def chat():
         try:
             r = requests.post(url, json=payload, timeout=60)
         except Exception as e:
-            print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed model={model}: {e}')
+            print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini failed model={model}: {type(e).__name__}')
             continue
         if r.status_code == 200:
             try:
                 reply = r.json()['candidates'][0]['content']['parts'][0]['text']
                 used_model = model
             except Exception as e:
-                print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini parse failed model={model}: {e}')
+                print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini parse failed model={model}: {type(e).__name__}')
                 continue
             break
-        print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} model={model}: {r.text[:200]}')
+        print(f'[ERROR] {time.strftime("%Y-%m-%dT%H:%M:%S")} gemini http {r.status_code} model={model} body_len={len(r.text)}')
         # 別モデルへ逃げるときは待たない（クォータはモデル別）。同じモデルの
         # 再試行のときだけ待つ。
     if used_model:
