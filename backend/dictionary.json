@@ -221,6 +221,41 @@
       ],
       "utterance": "大丈夫ですよ。すぐにお拭きしますね。お洋服は濡れていませんか",
       "note": "【お客様→あなた】お客様がいちばん気にしているのは、片付けより「申し訳なさ」のほうです。先にそちらを受け止めると、お客様は落ち着きます。作業の説明は、そのあとで十分です。"
+    },
+    {
+      "examples": [
+        "母さん、俺だよ。事故を起こしてしまった",
+        "お金が必要なんだ。今すぐ振り込んで",
+        "声が変に聞こえる？風邪をひいただけだよ",
+        "このことは誰にも言わないで",
+        "警察に捕まって、示談金がいるんだ"
+      ],
+      "id": "fraud_voice_clone",
+      "intent": "AI音声クローンで家族を装う詐欺",
+      "keywords": [
+        "事故を起こして",
+        "今すぐ振り込んで",
+        "誰にも言わないで"
+      ],
+      "mode": "fraud",
+      "note": "【家族（詐称）→あなた】声が本人そっくりでも、それだけでは本人と確認できません。数秒の声からAIで似せられる時代です。急がせて、考える時間を与えないのは詐欺の典型。家族で合言葉を決めている場合は合言葉で確認を。決めていない場合は「一度切るね。いつもの番号にかけ直すから」と言って切り、自分が知っている番号にかけ直して確かめてください。",
+      "utterance": "合言葉を言って",
+      "sources": [
+        {
+          "name": "FBI IC3 PSA I-120324-PSA（AI-Generated Audio, aka Vocal Cloning）",
+          "publisher": "FBI IC3",
+          "url": "https://www.ic3.gov/psa/2024/psa241203",
+          "grade": "A",
+          "accessed": "2026-12-09"
+        },
+        {
+          "name": "FTC Consumer Alert「Scammers use AI to enhance their family emergency schemes」",
+          "publisher": "Federal Trade Commission",
+          "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes",
+          "grade": "A",
+          "accessed": "2026-12-19"
+        }
+      ]
     }
   ],
   "note": "シード辞書（2026-12-05 改訂：発話案＋ほどき の2部構成）。エントリの追加・昇格は必ず人が確認してから。キーは文言＋モード。",
